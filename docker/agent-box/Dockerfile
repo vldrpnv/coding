@@ -21,6 +21,7 @@ ARG CLAUDE_CODE_VERSION=latest
 ARG COPILOT_VERSION=latest
 ARG OPENCODE_VERSION=latest
 ARG PI_VERSION=latest
+ARG CODEX_VERSION=latest
 
 # Tools agents expect in a dev shell; python3/make/g++ build the guard's
 # native module (better-sqlite3) when no prebuilt binary matches.
@@ -37,7 +38,15 @@ RUN npm install -g --no-audit --no-fund \
       "@github/copilot@${COPILOT_VERSION}" \
       "opencode-ai@${OPENCODE_VERSION}" \
       "@earendil-works/pi-coding-agent@${PI_VERSION}" \
+      "@openai/codex@${CODEX_VERSION}" \
  && npm cache clean --force
+
+# Google Antigravity CLI (`agy`) native binary (official installer).
+RUN HOME=/opt/agy-install curl -fsSL https://antigravity.google/cli/install.sh | HOME=/opt/agy-install bash \
+ && if [ -x /opt/agy-install/.local/bin/agy ]; then \
+      cp /opt/agy-install/.local/bin/agy /usr/local/bin/agy && chmod 0755 /usr/local/bin/agy; \
+    fi \
+ && rm -rf /opt/agy-install
 
 # A browser for UI and docs checks. Chromium at the revision the coding repo's
 # Playwright expects (`coding box build` passes the version from its
@@ -139,8 +148,9 @@ RUN cd /opt/coding-guard/integrations/constraint-monitor \
 # project config cannot override.
 COPY agents/ /opt/coding-guard/agents/
 COPY agents/opencode/opencode.json /etc/opencode/opencode.json
-RUN chown -R root:root /opt/coding-guard/agents /etc/opencode \
- && chmod -R u=rwX,go=rX /opt/coding-guard/agents /etc/opencode
+COPY agents/codex/hooks.json /etc/codex/hooks.json
+RUN chown -R root:root /opt/coding-guard/agents /etc/opencode /etc/codex \
+ && chmod -R u=rwX,go=rX /opt/coding-guard/agents /etc/opencode /etc/codex
 
 # Image paste from the HOST clipboard: the agents are Linux builds and read
 # images with xclip / wl-paste, which a container cannot serve. These stand-ins

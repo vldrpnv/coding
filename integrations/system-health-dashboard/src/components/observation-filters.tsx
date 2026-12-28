@@ -15,7 +15,7 @@ const API_BASE_URL = `http://localhost:${API_PORT}`
 
 // 'mastra' is retained as a legacy filter so the historical observations that carry
 // it remain reachable in the UI; the agent itself was replaced by pi.
-const ALL_AGENTS = ['claude', 'copilot', 'opencode', 'pi', 'mastra'] as const
+const ALL_AGENTS = ['claude', 'copilot', 'opencode', 'pi', 'codex', 'antigravity', 'mastra'] as const
 
 export interface FilterState {
   agents: string[]

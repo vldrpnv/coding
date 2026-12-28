@@ -5,6 +5,8 @@ const AGENT_COLORS = {
   copilot:  { dot: 'bg-green-500',   badge: 'bg-green-500/10 text-green-500' },
   opencode: { dot: 'bg-cyan-500',    badge: 'bg-cyan-500/10 text-cyan-500' },
   pi:       { dot: 'bg-violet-500',  badge: 'bg-violet-500/10 text-violet-500' },
+  codex:    { dot: 'bg-amber-500',   badge: 'bg-amber-500/10 text-amber-500' },
+  antigravity: { dot: 'bg-rose-500', badge: 'bg-rose-500/10 text-rose-500' },
   // `mastra` is a LEGACY key, kept deliberately. The agent is gone, but historical
   // rows still carry agent='mastra'; dropping it would fall back to the claude
   // colour and silently mislabel real history. pi gets a DIFFERENT hue so an old

@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node /opt/coding-guard/agents/codex/guard.mjs pre",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node /opt/coding-guard/agents/codex/guard.mjs post",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

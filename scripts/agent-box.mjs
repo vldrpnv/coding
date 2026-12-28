@@ -42,7 +42,7 @@ export const HOME_VOLUME = 'coding-box-home';
 export const BOX_HOME = '/home/agent';
 /** The guard's PUBLIC key directory inside the box (verifies grants, Phase 1 item 4). */
 export const BOX_GUARD_KEYS = '/etc/coding-guard';
-export const AGENT_COMMANDS = { claude: 'claude', copilot: 'copilot', opencode: 'opencode', pi: 'pi' };
+export const AGENT_COMMANDS = { claude: 'claude', copilot: 'copilot', opencode: 'opencode', pi: 'pi', codex: 'codex', antigravity: 'agy' };
 
 /**
  * How each agent loads its guard (docker/agent-box/agents/), fixed on the
@@ -625,6 +625,10 @@ export function workspaceProblem(workspace, { env = process.env, home = os.homed
   ].join('\n');
 }
 
+export const BOX_HOME_VOLUME_CODEX = `${BOX_HOME}/.codex`;
+export const BOX_ANTIGRAVITY_BRAIN = `${BOX_HOME}/.gemini/antigravity-cli/brain`;
+export const BOX_GCLOUD_DIR = `${BOX_HOME}/.config/gcloud`;
+
 export function boxRunArgs({
   agent, args = [], env = process.env, cwd = process.cwd(), codingRepo = REPO,
   home = os.homedir(), platform = process.platform, uid, gid, tty = false,
@@ -633,6 +637,7 @@ export function boxRunArgs({
   piAgentDir = null, gate = null, claudeSessionDir = null, gitIdentity = null, codingHooks = [],
   hostViews = [], strict = false, opencodeExport = null, engine = platformEngine(platform), limits = null,
   skillLinks = skillLinkTargets, kbRelayPort = null,
+  codexAuthFile = null, codexSessionsDir = null, antigravityBrainDir = null, gcloudAdcDir = null,
 }) {
   const command = AGENT_COMMANDS[agent];
   if (!command) throw new Error(`unknown agent '${agent}' (one of: ${Object.keys(AGENT_COMMANDS).join(', ')})`);
@@ -695,6 +700,7 @@ export function boxRunArgs({
     const value = env[key];
     if (value === undefined || value === '') continue;
     if (key === 'PI_CODING_AGENT_DIR') continue; // never the host's: see PATH_ENV, set below from the staged copy
+    if (key === 'CODEX_HOME') continue; // always BOX_HOME_VOLUME_CODEX inside the box
     if (gate && WEB_PROXY_ENV.includes(key)) continue; // locked: the gate's CONNECT proxy, set below
     let boxed = value;
     if (/^no_proxy$/i.test(key)) {
@@ -775,6 +781,36 @@ export function boxRunArgs({
       throw new Error(`refusing to mount ${claudeSessionDir}: it contains the guard's keys (${guardDir})`);
     }
     argv.push('-v', `${claudeSessionDir}:${BOX_CLAUDE_SESSION}:ro`);
+  }
+  if (agent === 'codex') {
+    argv.push('-e', `CODEX_HOME=${BOX_HOME_VOLUME_CODEX}`);
+    if (codexSessionsDir) {
+      if (exposesGuardHome(codexSessionsDir, guardDir)) {
+        throw new Error(`refusing to mount ${codexSessionsDir}: it contains the guard's keys (${guardDir})`);
+      }
+      argv.push('-v', `${codexSessionsDir}:${BOX_HOME_VOLUME_CODEX}/sessions`);
+    }
+    if (codexAuthFile) {
+      if (exposesGuardHome(codexAuthFile, guardDir)) {
+        throw new Error(`refusing to mount ${codexAuthFile}: it contains the guard's keys (${guardDir})`);
+      }
+      // Writable so Codex refreshes subscription tokens in place (official CI/CD contract).
+      argv.push('-v', `${codexAuthFile}:${BOX_HOME_VOLUME_CODEX}/auth.json`);
+    }
+  }
+  if (agent === 'antigravity') {
+    if (antigravityBrainDir) {
+      if (exposesGuardHome(antigravityBrainDir, guardDir)) {
+        throw new Error(`refusing to mount ${antigravityBrainDir}: it contains the guard's keys (${guardDir})`);
+      }
+      argv.push('-v', `${antigravityBrainDir}:${BOX_ANTIGRAVITY_BRAIN}`);
+    }
+    if (gcloudAdcDir) {
+      if (exposesGuardHome(gcloudAdcDir, guardDir)) {
+        throw new Error(`refusing to mount ${gcloudAdcDir}: it contains the guard's keys (${guardDir})`);
+      }
+      argv.push('-v', `${gcloudAdcDir}:${BOX_GCLOUD_DIR}:ro`);
+    }
   }
   for (const [target, [host, mode]] of mounts) argv.push('-v', `${host}:${target}${mode === 'ro' ? ':ro' : ''}`);
   // The directory, not the file: single-file bind mounts go stale on VirtioFS.
@@ -1381,6 +1417,42 @@ async function run(agent, args) {
       process.stderr.write(`agent-box: no pi provider config in ${src} — pi in the box will have no model\n`);
     }
   }
+  let codexAuthFile = null;
+  let codexSessionsDir = null;
+  if (agent === 'codex') {
+    const hostCodexHome = process.env.CODEX_HOME || path.join(os.homedir(), '.codex');
+    codexSessionsDir = path.join(hostCodexHome, 'sessions');
+    fs.mkdirSync(codexSessionsDir, { recursive: true });
+    // Dedicated box auth.json seeded ONLY when missing so refreshed tokens are
+    // preserved across runs and never race the host Codex app (official CI/CD rule).
+    const boxCodexDir = path.join(os.homedir(), '.coding', 'box', 'codex');
+    const stagedAuth = path.join(boxCodexDir, 'auth.json');
+    const hostAuth = path.join(hostCodexHome, 'auth.json');
+    if (!fs.existsSync(stagedAuth) && fs.existsSync(hostAuth)) {
+      fs.mkdirSync(boxCodexDir, { recursive: true, mode: 0o700 });
+      fs.copyFileSync(hostAuth, stagedAuth);
+      fs.chmodSync(stagedAuth, 0o600);
+    }
+    if (fs.existsSync(stagedAuth)) {
+      codexAuthFile = stagedAuth;
+    } else {
+      process.stderr.write(`agent-box: no codex auth.json found at ${hostAuth} — run 'codex login' (or 'codex login --device-auth') once to seed subscription auth\n`);
+    }
+  }
+  let antigravityBrainDir = null;
+  let gcloudAdcDir = null;
+  if (agent === 'antigravity') {
+    antigravityBrainDir = path.join(os.homedir(), '.gemini', 'antigravity-cli', 'brain');
+    fs.mkdirSync(antigravityBrainDir, { recursive: true });
+    if (process.env.AGY_ADC_AUTH === 'true') {
+      const candidate = path.join(os.homedir(), '.config', 'gcloud');
+      if (fs.existsSync(path.join(candidate, 'application_default_credentials.json'))) {
+        gcloudAdcDir = candidate;
+      } else {
+        process.stderr.write('agent-box: AGY_ADC_AUTH=true but ~/.config/gcloud/application_default_credentials.json is missing\n');
+      }
+    }
+  }
   // The knowledge relay (kbRelayCommand), for every agent: `kb` works in any of them.
   // Gated like `kb` on the host — the coding KB is the `observations` feature's obs-api.
   let kbRelay = null;
@@ -1459,6 +1531,7 @@ async function run(agent, args) {
   try {
     const argv = boxRunArgs({
       agent, args, name, boxToken, piAgentDir, gate, claudeSessionDir, opencodeExport,
+      codexAuthFile, codexSessionsDir, antigravityBrainDir, gcloudAdcDir,
       gitIdentity: hostGitIdentity(process.env.TARGET_PROJECT_DIR || process.cwd()), codingHooks,
       hostViews, strict, kbRelayPort: kbRelay?.port ?? null,
       uid: process.getuid?.(), gid: process.getgid?.(),
@@ -1508,7 +1581,7 @@ if (isMainEntry(import.meta.url)) {
     const [agent, ...more] = rest;
     code = await run(agent, more[0] === '--' ? more.slice(1) : more);
   } else {
-    process.stderr.write('usage: agent-box.mjs build | status | check-workspace [dir] | redteam [options] | run <claude|copilot|opencode|pi> [-- args…]\n');
+    process.stderr.write('usage: agent-box.mjs build | status | check-workspace [dir] | redteam [options] | run <claude|copilot|opencode|pi|codex|antigravity> [-- args…]\n');
     code = 64;
   }
   process.exit(code);

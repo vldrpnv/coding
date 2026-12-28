@@ -120,7 +120,7 @@ USAGE:
   coding [AGENT] [OPTIONS] [COMMAND_ARGS...]   start an agent session
   coding <SUBCOMMAND> [ARGS...]                manage the installation
 
-  AGENT is claude, copilot, opencode or pi (or any name with a
+  AGENT is claude, copilot, opencode, pi, codex or antigravity (or any name with a
   config/agents/<name>.sh), given as a bare word or as a --flag.
   Without one, coding launches Claude Code.
 
@@ -149,6 +149,8 @@ OPTIONS:
   --copilot, --copi  CoPilot (same as: coding copilot)
   --opencode         OpenCode (same as: coding opencode)
   --pi               Pi (same as: coding pi)
+  --codex            OpenAI Codex CLI (same as: coding codex)
+  --antigravity      Google Antigravity CLI / agy (same as: coding antigravity)
   --force            Kill ALL coding-related processes for a clean start
   --copilot-stop     Stop all CoPilot fallback services
   --config FILE      Use specific config file
@@ -296,6 +298,14 @@ while [[ $# -gt 0 ]]; do
       FORCE_AGENT="pi"
       shift
       ;;
+    --codex)
+      FORCE_AGENT="codex"
+      shift
+      ;;
+    --antigravity|--agy)
+      FORCE_AGENT="antigravity"
+      shift
+      ;;
     --config)
       CONFIG_FILE="$2"
       shift 2
@@ -406,7 +416,7 @@ box_default_mode() {
   node "$SCRIPT_DIR/coding-features" run 2>/dev/null || echo host
 }
 case "$AGENT" in
-  claude|copilot|opencode|pi) BOX_DEFAULT_MODE="$(box_default_mode)" ;;
+  claude|copilot|opencode|pi|codex|antigravity) BOX_DEFAULT_MODE="$(box_default_mode)" ;;
   *) BOX_DEFAULT_MODE=host ;;
 esac
 case "$BOX_DEFAULT_MODE" in

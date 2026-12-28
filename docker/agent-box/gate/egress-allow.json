@@ -4,6 +4,8 @@
     "claude": ["platform.claude.com", "claude.ai", "claude.com"],
     "copilot": ["github.com", "api.github.com"],
     "opencode": [],
-    "pi": []
+    "pi": [],
+    "codex": ["chatgpt.com", "auth.openai.com"],
+    "antigravity": ["accounts.google.com", "oauth2.googleapis.com", "auth.cloud.google", "sts.googleapis.com", "antigravity.google"]
   }
 }

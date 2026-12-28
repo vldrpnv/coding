@@ -23,5 +23,17 @@
     "digests": 1.2,
     "kg_entities": 1.0,
     "observations": 1.0
+  },
+  "codex": {
+    "insights": 1.2,
+    "digests": 1.1,
+    "kg_entities": 1.1,
+    "observations": 1.0
+  },
+  "antigravity": {
+    "insights": 1.1,
+    "digests": 1.1,
+    "kg_entities": 1.1,
+    "observations": 1.0
   }
 }

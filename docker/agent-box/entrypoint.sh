@@ -30,7 +30,7 @@ chown "$uid:$gid" "$home"
 # the agent cannot write its own config there: /login fails for claude, and
 # copilot exits at once (it writes ~/.copilot/config.json on start). Only the
 # directory itself — never the mount below it.
-for dir in "$home/.claude" "$home/.copilot" "$home/.pi" "$home/.agents"; do
+for dir in "$home/.claude" "$home/.copilot" "$home/.pi" "$home/.agents" "$home/.codex" "$home/.gemini" "$home/.gemini/config" "$home/.gemini/antigravity-cli" "$home/.config" "$home/.config/gcloud"; do
   if [ -d "$dir" ] && ! mountpoint -q "$dir"; then chown "$uid:$gid" "$dir"; fi
 done
 # Tools that look the user up (git, ssh, npm) need a passwd/group entry.
@@ -55,6 +55,12 @@ if [ $# -gt 0 ] && [ "$(basename "$1")" = claude ]; then
       j.hasCompletedOnboarding = true;
       fs.writeFileSync(f, JSON.stringify(j, null, 2) + "\n", { mode: 0o600 });
     ' "$home/.claude.json" || echo "agent-box: could not mark Claude onboarding done in $home/.claude.json" >&2
+fi
+if [ $# -gt 0 ] && [ "$(basename "$1")" = agy ] && [ -f /opt/coding-guard/agents/antigravity/hooks.json ]; then
+  mkdir -p "$home/.gemini/config"
+  cp /opt/coding-guard/agents/antigravity/hooks.json "$home/.gemini/config/hooks.json"
+  chown -R "$uid:$gid" "$home/.gemini/config"
+  chmod 0644 "$home/.gemini/config/hooks.json"
 fi
 # The host's web UIs at their usual localhost:<port> (localhost-relay.mjs), for a
 # browser in the box — view-only, enforced by the gate. Started as nobody, so the

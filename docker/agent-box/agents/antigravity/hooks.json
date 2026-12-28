@@ -1,0 +1,28 @@
+{
+  "coding-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node /opt/coding-guard/agents/antigravity/guard.mjs pre",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node /opt/coding-guard/agents/antigravity/guard.mjs post",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

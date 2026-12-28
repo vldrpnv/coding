@@ -154,6 +154,8 @@ const PROCESS_META: Record<string, { label: string; desc: string }> = {
   'opencode':               { label: 'OpenCode agent (fg)',      desc: 'Foreground OpenCode coding sessions — includes experiment cells run under OpenCode.' },
   'copilot':                { label: 'Copilot agent (fg)',       desc: 'Foreground GitHub Copilot coding sessions — includes experiment cells run under Copilot.' },
   'claude':                 { label: 'Claude agent (fg)',        desc: 'Foreground Claude Code sessions — includes experiment cells run under Claude.' },
+  'codex':                  { label: 'Codex agent (fg)',         desc: 'Foreground OpenAI Codex CLI sessions (subscription auth.json).' },
+  'antigravity':            { label: 'Antigravity agent (fg)',   desc: 'Foreground Google Antigravity CLI (agy) sessions (subscription OAuth/ADC).' },
 }
 function processMeta(id: string): { label: string; desc: string } {
   if (PROCESS_META[id]) return PROCESS_META[id]

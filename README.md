@@ -29,6 +29,8 @@ coding claude
 coding copilot
 coding opencode
 coding pi
+coding codex
+coding antigravity
 
 # Clean start (kills all orphaned processes, frees ports)
 coding --force
@@ -67,6 +69,8 @@ coding copilot
 | **GitHub Copilot CLI** | `coding copilot` | Session events (`~/.copilot/session-state/<id>/events.jsonl`) |
 | **OpenCode** | `coding opencode` | SQLite store — the host's own, plus the agent box's exported copy |
 | **Pi** | `coding pi` | Session JSONL (`<project>/.observations/pi-sessions/`) |
+| **OpenAI Codex CLI** | `coding codex` | Rollout JSONL(.zst) (`$CODEX_HOME/sessions/YYYY/MM/DD/rollout-*.jsonl*`), subscription `auth.json` |
+| **Google Antigravity CLI** (`agy`) | `coding antigravity` | Transcript JSONL (`~/.gemini/antigravity{-cli,}/brain/<id>/.system_generated/logs/transcript.jsonl`), OS keyring / `AGY_ADC_AUTH=true` |
 
 Where they run is the `run:` setting (`coding-features run auto|box|strict-box|host`). The default, `auto`, runs them in the agent box while `constraints` is on and on the host otherwise; `--box` / `--no-box` override it for one launch. See [Session logs from the box](docs-content/core-systems/agent-box.md#session-logs-from-the-box).
 

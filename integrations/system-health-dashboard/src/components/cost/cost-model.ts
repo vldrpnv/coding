@@ -690,7 +690,7 @@ export interface Suggestion {
 export function isRoutableBackground(process: string): boolean {
   if (!process) return false
   if (process.startsWith('token-adapter-')) return false
-  if (['claude', 'opencode', 'copilot', 'unknown'].includes(process)) return false
+  if (['claude', 'opencode', 'copilot', 'pi', 'codex', 'antigravity', 'unknown'].includes(process)) return false
   // The trial's own calls are not a process to optimise.
   if (process.startsWith('model-trial')) return false
   return true
